@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.eldercare.demo.mapper.ElderProfileMapper">
+
+    <insert id="insert" parameterType="com.eldercare.demo.entity.ElderProfile"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO elder_profile (
+            elder_name,
+            birth_date,
+            care_level,
+            emergency_phone,
+            status
+        ) VALUES (
+            #{elderName},
+            #{birthDate},
+            #{careLevel},
+            #{emergencyPhone},
+            #{status}
+        )
+    </insert>
+
+    <update id="updateById" parameterType="com.eldercare.demo.entity.ElderProfile">
+        UPDATE elder_profile
+        SET elder_name      = #{elderName},
+            birth_date      = #{birthDate},
+            care_level      = #{careLevel},
+            emergency_phone = #{emergencyPhone},
+            status          = #{status}
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectById" resultType="com.eldercare.demo.entity.ElderProfile">
+        SELECT id,
+               elder_name,
+               birth_date,
+               care_level,
+               emergency_phone,
+               status,
+               create_time
+        FROM elder_profile
+        WHERE id = #{id}
+    </select>
+
+    <!-- 复用动态查询条件：elder_name 采用右模糊匹配，可命中联合索引 idx_elder_name_care_level -->
+    <sql id="elderCondition">
+        <where>
+            <if test="elderName != null and elderName != ''">
+                AND e.elder_name LIKE CONCAT(#{elderName}, '%')
+            </if>
+            <if test="careLevel != null">
+                AND e.care_level = #{careLevel}
+            </if>
+            <if test="status != null">
+                AND e.status = #{status}
+            </if>
+        </where>
+    </sql>
+
+    <select id="countByCondition" resultType="long">
+        SELECT COUNT(*)
+        FROM elder_profile e
+        <include refid="elderCondition"/>
+    </select>
+
+    <!-- 多条件分页联查老人及最近一条护理记录 -->
+    <select id="selectPageWithLatestCare" resultType="com.eldercare.demo.vo.ElderWithLatestCareVO">
+        SELECT e.id,
+               e.elder_name,
+               e.birth_date,
+               e.care_level,
+               e.emergency_phone,
+               e.status,
+               e.create_time,
+               c.nurse_name   AS latest_nurse_name,
+               c.service_item AS latest_service_item,
+               c.service_time AS latest_service_time,
+               c.remark       AS latest_remark
+        FROM elder_profile e
+        LEFT JOIN (
+            SELECT elder_id,
+                   nurse_name,
+                   service_item,
+                   service_time,
+                   remark,
+                   ROW_NUMBER() OVER (PARTITION BY elder_id ORDER BY service_time DESC, id DESC) AS rn
+            FROM care_record
+        ) c ON e.id = c.elder_id AND c.rn = 1
+        <include refid="elderCondition"/>
+        ORDER BY e.id DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+</mapper>

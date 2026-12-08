@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智慧养老管理后台 Demo</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+            background: #f4f6f9;
+            color: #1f2937;
+            padding: 24px;
+        }
+        .container { max-width: 1120px; margin: 0 auto; }
+        .header {
+            background: linear-gradient(135deg, #0f766e, #14b8a6);
+            color: #fff;
+            padding: 20px 24px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header h1 { font-size: 22px; margin-bottom: 4px; }
+        .header p { font-size: 13px; opacity: 0.9; }
+        .card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+        .card-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .toolbar {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+            align-items: center;
+        }
+        input, select {
+            padding: 8px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+        }
+        input:focus, select:focus { border-color: #0f766e; }
+        button {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        .btn-primary { background: #0f766e; color: #fff; }
+        .btn-primary:hover { background: #115e59; }
+        .btn-secondary { background: #e5e7eb; color: #374151; }
+        .btn-secondary:hover { background: #d1d5db; }
+        .btn-success { background: #059669; color: #fff; padding: 6px 12px; font-size: 13px; }
+        .btn-success:hover { background: #047857; }
+        .btn-disabled { background: #e5e7eb; color: #9ca3af; padding: 6px 12px; font-size: 13px; cursor: not-allowed; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #eef2f7; }
+        th { background: #f8fafc; color: #475569; font-weight: 600; }
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .lv1 { background: #dcfce7; color: #166534; }
+        .lv2 { background: #fef3c7; color: #92400e; }
+        .lv3 { background: #fee2e2; color: #991b1b; }
+        .st-pending { background: #fef3c7; color: #92400e; }
+        .st-done { background: #dcfce7; color: #166534; }
+        .muted { color: #9ca3af; font-size: 13px; }
+        .modal-bg {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+        .modal {
+            background: #fff;
+            width: 420px;
+            border-radius: 12px;
+            padding: 22px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+        .modal h3 { margin-bottom: 16px; font-size: 17px; }
+        .form-row { margin-bottom: 12px; }
+        .form-row label { display: block; font-size: 13px; color: #4b5563; margin-bottom: 4px; }
+        .form-row input, .form-row select { width: 100%; }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+        .msg {
+            padding: 10px 14px;
+            border-radius: 8px;
+            margin-bottom: 14px;
+            font-size: 13px;
+            display: none;
+        }
+        .msg-ok { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+        .msg-err { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+        .api-log {
+            background: #0f172a;
+            color: #e2e8f0;
+            border-radius: 10px;
+            padding: 14px 16px;
+            font-family: Consolas, monospace;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+        .api-log .log-title { color: #38bdf8; font-weight: bold; margin-bottom: 6px; }
+        .api-log .log-line { color: #cbd5e1; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <div>
+            <h1>智慧养老管理后台（Demo）</h1>
+            <p>前端网页 ↔ Spring Boot 3 接口 ↔ MyBatis SQL ↔ MySQL 8.4 数据库</p>
+        </div>
+        <button class="btn-secondary" onclick="refreshAll()">刷新全部数据</button>
+    </div>
+
+    <div id="toast" class="msg"></div>
+
+    <!-- 模块 1：长者档案与最新护理记录 -->
+    <div class="card">
+        <div class="card-title">
+            <span>1. 长者档案与最新护理记录（对应 GET /api/elders/page 与 POST /api/elders）</span>
+            <button class="btn-primary" onclick="openModal()">+ 新增老人档案</button>
+        </div>
+        <div class="toolbar">
+            <input id="searchName" type="text" placeholder="按姓名右模糊搜索，如：张" />
+            <select id="searchLevel">
+                <option value="">全部护理等级</option>
+                <option value="1">1 - 自理</option>
+                <option value="2">2 - 半失能</option>
+                <option value="3">3 - 全失能</option>
+            </select>
+            <button class="btn-primary" onclick="loadElders()">查询</button>
+            <button class="btn-secondary" onclick="resetSearch()">重置</button>
+        </div>
+        <table>
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>老人姓名</th>
+                <th>出生日期</th>
+                <th>护理等级</th>
+                <th>家属电话</th>
+                <th>最近护理项目</th>
+                <th>执行护理员</th>
+                <th>最近护理时间</th>
+                <th>备注</th>
+            </tr>
+            </thead>
+            <tbody id="elderTbody"></tbody>
+        </table>
+    </div>
+
+    <!-- 模块 2：服务预约管理（演示 @Transactional 事务） -->
+    <div class="card">
+        <div class="card-title">
+            <span>2. 养老服务预约单（点「确认预约」触发 @Transactional 事务：改状态 + 自动生成护理记录）</span>
+        </div>
+        <table>
+            <thead>
+            <tr>
+                <th>预约单 ID</th>
+                <th>关联老人 ID</th>
+                <th>预约服务类型</th>
+                <th>预约日期</th>
+                <th>预约时段</th>
+                <th>状态</th>
+                <th>操作</th>
+            </tr>
+            </thead>
+            <tbody id="bookingTbody"></tbody>
+        </table>
+    </div>
+
+    <!-- 底部透视窗：实时看到刚刚调了哪个 Spring Boot 接口 -->
+    <div class="api-log">
+        <div class="log-title">Spring Boot 后端接口调用透视窗（每次点网页按钮，都会在这里显示真实发出的请求）</div>
+        <div id="logBox"></div>
+    </div>
+</div>
+
+<!-- 新增老人弹窗 -->
+<div class="modal-bg" id="modalBg">
+    <div class="modal">
+        <h3>新增老人档案</h3>
+        <div class="form-row">
+            <label>老人姓名 *</label>
+            <input id="fName" type="text" placeholder="例如：孙大爷" />
+        </div>
+        <div class="form-row">
+            <label>出生日期 *（演示 @JsonFormat 东八区日期）</label>
+            <input id="fBirth" type="date" value="1948-05-20" />
+        </div>
+        <div class="form-row">
+            <label>护理等级 *</label>
+            <select id="fLevel">
+                <option value="1">1 - 自理</option>
+                <option value="2" selected>2 - 半失能</option>
+                <option value="3">3 - 全失能</option>
+            </select>
+        </div>
+        <div class="form-row">
+            <label>家属紧急联系电话 *（11位手机号，乱填可测试后端 @Valid 校验）</label>
+            <input id="fPhone" type="text" placeholder="例如：13853106666" />
+        </div>
+        <div class="modal-actions">
+            <button class="btn-secondary" onclick="closeModal()">取消</button>
+            <button class="btn-primary" onclick="submitElder()">提交保存</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const careLevelMap = {
+        1: '<span class="badge lv1">自理</span>',
+        2: '<span class="badge lv2">半失能</span>',
+        3: '<span class="badge lv3">全失能</span>'
+    };
+    const bookTypeMap = { 1: '上门助医', 2: '营养配餐', 3: '康复理疗' };
+
+    function showToast(text, isOk = true) {
+        const el = document.getElementById('toast');
+        el.textContent = text;
+        el.className = 'msg ' + (isOk ? 'msg-ok' : 'msg-err');
+        el.style.display = 'block';
+        setTimeout(() => { el.style.display = 'none'; }, 4000);
+    }
+
+    function addLog(method, url, res) {
+        const box = document.getElementById('logBox');
+        const time = new Date().toTimeString().slice(0, 8);
+        const line = document.createElement('div');
+        line.className = 'log-line';
+        line.textContent = `[${time}] ${method} ${url}  ==>  code=${res.code}, message="${res.message}"`;
+        box.prepend(line);
+        while (box.children.length > 6) box.removeChild(box.lastChild);
+    }
+
+    async function loadElders() {
+        const name = document.getElementById('searchName').value.trim();
+        const level = document.getElementById('searchLevel').value;
+        const params = new URLSearchParams({ pageNum: 1, pageSize: 20 });
+        if (name) params.append('elderName', name);
+        if (level) params.append('careLevel', level);
+
+        const url = `/api/elders/page?${params.toString()}`;
+        const resp = await fetch(url);
+        const res = await resp.json();
+        addLog('GET', url, res);
+
+        const tbody = document.getElementById('elderTbody');
+        if (res.code !== 200 || !res.data.records.length) {
+            tbody.innerHTML = '<tr><td colspan="9" class="muted">暂无匹配数据</td></tr>';
+            return;
+        }
+        tbody.innerHTML = res.data.records.map(r => `
+            <tr>
+                <td>${r.id}</td>
+                <td><strong>${r.elderName}</strong></td>
+                <td>${r.birthDate || '-'}</td>
+                <td>${careLevelMap[r.careLevel] || r.careLevel}</td>
+                <td>${r.emergencyPhone}</td>
+                <td>${r.latestServiceItem || '<span class="muted">暂无记录</span>'}</td>
+                <td>${r.latestNurseName || '<span class="muted">-</span>'}</td>
+                <td>${r.latestServiceTime || '<span class="muted">-</span>'}</td>
+                <td>${r.latestRemark || '<span class="muted">-</span>'}</td>
+            </tr>
+        `).join('');
+    }
+
+    async function loadBookings() {
+        const url = '/api/bookings';
+        const resp = await fetch(url);
+        const res = await resp.json();
+        addLog('GET', url, res);
+
+        const tbody = document.getElementById('bookingTbody');
+        tbody.innerHTML = (res.data || []).map(b => {
+            const isPending = b.bookStatus === 0;
+            const statusHtml = isPending
+                ? '<span class="badge st-pending">待确认</span>'
+                : '<span class="badge st-done">已完成</span>';
+            const btnHtml = isPending
+                ? `<button class="btn-success" onclick="confirmBooking(${b.id})">确认预约并生成护理记录</button>`
+                : `<button class="btn-disabled" disabled>已确认</button>`;
+            return `
+                <tr>
+                    <td>#${b.id}</td>
+                    <td>老人 ID: ${b.elderId}</td>
+                    <td>${bookTypeMap[b.bookType] || b.bookType}</td>
+                    <td>${b.bookDate}</td>
+                    <td>${b.timeSlot}</td>
+                    <td>${statusHtml}</td>
+                    <td>${btnHtml}</td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    async function confirmBooking(bookingId) {
+        const nurseName = prompt('请输入指派的执行护理员姓名：', '李护理员');
+        if (!nurseName) return;
+
+        const url = '/api/bookings/confirm';
+        const resp = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ bookingId, nurseName })
+        });
+        const res = await resp.json();
+        addLog('POST', url, res);
+
+        if (res.code === 200) {
+            showToast(`预约单 #${bookingId} 已确认！已为老人自动生成护理记录（${res.data.serviceItem}）`, true);
+            refreshAll();
+        } else {
+            showToast(res.message, false);
+        }
+    }
+
+    function openModal() { document.getElementById('modalBg').style.display = 'flex'; }
+    function closeModal() { document.getElementById('modalBg').style.display = 'none'; }
+
+    async function submitElder() {
+        const payload = {
+            elderName: document.getElementById('fName').value,
+            birthDate: document.getElementById('fBirth').value,
+            careLevel: Number(document.getElementById('fLevel').value),
+            emergencyPhone: document.getElementById('fPhone').value,
+            status: 1
+        };
+        const url = '/api/elders';
+        const resp = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const res = await resp.json();
+        addLog('POST', url, res);
+
+        if (res.code === 200) {
+            showToast(`新增成功：${res.data.elderName}（ID=${res.data.id}）`, true);
+            closeModal();
+            document.getElementById('fName').value = '';
+            document.getElementById('fPhone').value = '';
+            loadElders();
+        } else {
+            showToast(res.message, false);
+        }
+    }
+
+    function resetSearch() {
+        document.getElementById('searchName').value = '';
+        document.getElementById('searchLevel').value = '';
+        loadElders();
+    }
+
+    function refreshAll() {
+        loadElders();
+        loadBookings();
+    }
+
+    refreshAll();
+</script>
+</body>
+</html>

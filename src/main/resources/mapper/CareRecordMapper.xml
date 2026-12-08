@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.eldercare.demo.mapper.CareRecordMapper">
+
+    <insert id="insert" parameterType="com.eldercare.demo.entity.CareRecord"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO care_record (
+            elder_id,
+            nurse_name,
+            service_item,
+            service_time,
+            remark
+        ) VALUES (
+            #{elderId},
+            #{nurseName},
+            #{serviceItem},
+            #{serviceTime},
+            #{remark}
+        )
+    </insert>
+
+</mapper>

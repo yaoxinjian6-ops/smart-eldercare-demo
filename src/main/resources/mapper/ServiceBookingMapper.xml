@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.eldercare.demo.mapper.ServiceBookingMapper">
+
+    <select id="selectById" resultType="com.eldercare.demo.entity.ServiceBooking">
+        SELECT id, elder_id, book_type, book_date, time_slot, book_status
+        FROM service_booking
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectAll" resultType="com.eldercare.demo.entity.ServiceBooking">
+        SELECT id, elder_id, book_type, book_date, time_slot, book_status
+        FROM service_booking
+        ORDER BY id DESC
+    </select>
+
+    <update id="confirmIfPending">
+        UPDATE service_booking
+        SET book_status = 1
+        WHERE id = #{id}
+          AND book_status = 0
+    </update>
+
+</mapper>
